@@ -40,32 +40,59 @@ export function makeServer(now = Date.now) {
   const sessions = new Map();
   const dummy = { salt: randomBytes(16), hash: Buffer.alloc(64) };
 
+  // Shared across clients so forwarded headers cannot bypass the demo budget.
+  let resetAt = 0;
+  let attempts = 0;
+  let hashing = false;
+
   async function route(req, send) {
     const path = req.method + ' ' + req.url;
+    if (path === 'GET /healthz') return send(200, { ok: true });
     if (path === 'POST /register' || path === 'POST /login') {
       const input = await credentials(req);
       if (!input) return send(400, { error: 'Invalid JSON or credential format' });
-      const { username, password } = input;
-      if (path === 'POST /register') {
-        const salt = randomBytes(16);
-        const hash = await hashPassword(password, salt);
-        if (users.has(username)) return send(409, { error: 'Username taken' });
-        users.set(username, { salt, hash });
-        return send(201, { username });
+      if (now() >= resetAt) {
+        resetAt = now() + 60000;
+        attempts = 0;
       }
-
-      const user = users.get(username) ?? dummy;
-      const candidate = await hashPassword(password, user.salt);
-      if (!timingSafeEqual(candidate, user.hash) || user === dummy)
-        return send(401, { error: 'Invalid credentials' });
-
-      const token = randomBytes(32).toString('base64url');
-      const key = digest(token);
-      sessions.set(key, { username, expires: now() + ttl * 1000 });
-      setTimeout(() => sessions.delete(key), ttl * 1000).unref();
-      return send(200, { token, expiresIn: ttl });
+      if (hashing || attempts >= 30)
+        return send(429, { error: 'Demo busy. Try again in a minute.' });
+      attempts++;
+      hashing = true;
+      try {
+        return await authenticate(path, input, send);
+      } finally {
+        hashing = false;
+      }
     }
 
+    return protectedRoute(req, path, send);
+  }
+
+  async function authenticate(path, { username, password }, send) {
+    if (path === 'POST /register') {
+      if (users.size >= 2000) return send(503, { error: 'Demo account limit reached' });
+      const salt = randomBytes(16);
+      const hash = await hashPassword(password, salt);
+      if (users.has(username)) return send(409, { error: 'Username taken' });
+      users.set(username, { salt, hash });
+      return send(201, { username });
+    }
+
+    const user = users.get(username) ?? dummy;
+    const candidate = await hashPassword(password, user.salt);
+    if (!timingSafeEqual(candidate, user.hash) || user === dummy)
+      return send(401, { error: 'Invalid credentials' });
+
+    if (sessions.size >= 1000) return send(503, { error: 'Demo session limit reached' });
+    const token = randomBytes(32).toString('base64url');
+    const key = digest(token);
+    sessions.set(key, { username, expires: now() + ttl * 1000 });
+    setTimeout(() => sessions.delete(key), ttl * 1000).unref();
+    return send(200, { token, expiresIn: ttl });
+  }
+
+  function protectedRoute(req, path, send) {
     if (path !== 'GET /me' && path !== 'POST /logout')
       return send(404, { error: 'Unknown route' });
 
@@ -101,5 +128,7 @@ export function makeServer(now = Date.now) {
 }
 
 if (import.meta.main) {
-  makeServer().listen(3000, '127.0.0.1', () => console.log('Listening on http://127.0.0.1:3000'));
+  const host = process.env.HOST || '127.0.0.1';
+  const port = Number(process.env.PORT || 3000);
+  makeServer().listen(port, host, () => console.log(`Listening on http://${host}:${port}`));
 }

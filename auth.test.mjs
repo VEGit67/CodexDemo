@@ -54,3 +54,18 @@ test('serves the browser client and restricts file access to public assets', asy
   }
   assert.equal((await fetch(base + '/server.mjs')).status, 404);
 });
+
+test('health remains available under the shared authentication limit', async t => {
+  const server = makeServer(() => 1);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const responses = await Promise.all(Array.from({ length: 3 }, () =>
+    fetch(base + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'test', password: randomUUID() })
+    })));
+  assert.ok(responses.some(response => response.status === 429));
+  assert.deepEqual(await (await fetch(base + '/healthz')).json(), { ok: true });
+});

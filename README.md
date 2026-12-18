@@ -1,6 +1,6 @@
 # CodexDemo
 
-A local authentication API with browser and command-line clients. Follow one session from registration to logout using only Node.js 24.2+ built-ins.
+A demonstration authentication API with browser and command-line clients. Follow one session from registration to logout using only Node.js 24.2+ built-ins.
 
 ## Run it
 
@@ -61,6 +61,14 @@ The server hashes the token with SHA-256 and uses that digest as the key in `ses
 
 Run `node --test` without starting the API. [The integration test](auth.test.mjs) starts an isolated server on a free port and advances a test clock to check the exact expiry boundary. It also checks invalid input, duplicate registration, failed login, profile access and independent session revocation.
 
-## Local use only
+## Deploy on Render
 
-The server binds to 127.0.0.1:3000 over plain HTTP. Use disposable credentials. There is no persistent database, rate limiting or concurrency limit on expensive password hashing. Before exposing a service to other users, use HTTPS, add abuse controls and bounded resource usage, and plan durable account storage and shared session management.
+1. In [Render](https://dashboard.render.com/), choose **New → Blueprint**. Connect GitHub and grant Render access to **VEGit67/CodexDemo** only.
+2. Select `main` and the root [render.yaml](render.yaml). Confirm one **Free** web service before deploying. Keep the repository private.
+3. Once live, open the assigned HTTPS URL and choose **Try a generated account**. Expect 201, 200 and 200. Sign out and check for 204.
+
+Render runs the tests during build, supplies `PORT` and checks `/healthz`. The blueprint sets `HOST=0.0.0.0`. Local defaults remain 127.0.0.1 and port 3000.
+
+### Demo limits
+
+The website is public once deployed. Use disposable credentials only. Free instances may sleep and take time to wake. Each process restart or redeploy loses all accounts and sessions. The demo allows one scrypt operation at a time and 30 valid-format authentication attempts per minute across all visitors. Busy requests return 429. The process holds at most 2,000 accounts and 1,000 active sessions. At capacity new registrations or logins respectively return 503. Accounts remain until restart. For real users, add durable storage, per-client abuse controls and account recovery.
