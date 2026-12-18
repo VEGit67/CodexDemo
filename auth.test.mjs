@@ -34,7 +34,8 @@ test('credential checks, independent sessions, revocation and expiry', async t =
   assert.notEqual(first.token, second.token);
   await check('/logout', 204, undefined, first.token);
   await check('/me', 401, undefined, first.token);
-  now = 1799999;
+  assert.equal(second.expiresIn, 60);
+  now = 59_999;
   assert.deepEqual(await check('/me', 200, undefined, second.token), { username: 'reader' });
   now++;
   await check('/me', 401, undefined, second.token);

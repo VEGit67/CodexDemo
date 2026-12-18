@@ -55,7 +55,7 @@ Each login generates a fresh 32-byte random token encoded as base64url. Anyone h
 Authorization: Bearer <token>
 ```
 
-The server hashes the token with SHA-256 and uses that digest as the key in `sessions`. The value holds the username and an absolute expiry time. Every protected request checks the deadline, even if timer cleanup is delayed. Missing, invalid, expired and revoked tokens return 401. Sessions last 30 minutes with no refresh. Sign in again to obtain a new token. Other sessions survive a single logout.
+The server hashes the token with SHA-256 and uses that digest as the key in `sessions`. The value holds the username and an absolute expiry time. Every protected request checks the deadline, even if timer cleanup is delayed. Missing, invalid, expired and revoked tokens return 401. Sessions expire one minute after login. Activity does not extend the deadline. Sign in again to obtain a new token. Other sessions survive a single logout.
 
 ## Verify behavior
 
