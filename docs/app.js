@@ -1,4 +1,4 @@
-const lifetime = 30;
+const lifetime = 20;
 // UI demonstration only. No network, persistent storage or access control.
 const accounts = new Map();
 let active;
