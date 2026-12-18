@@ -14,7 +14,7 @@ const assets = new Map([
 
 const derive = promisify(scrypt);
 const digest = token => createHash('sha256').update(token).digest('hex');
-const ttl = 30;
+export const ttl = 30;
 
 function hashPassword(password, salt) {
   return derive(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 160 * 1024 ** 2 });

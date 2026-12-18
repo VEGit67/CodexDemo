@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { makeServer } from './server.mjs';
+import { makeServer, ttl } from './server.mjs';
 
 test('credential checks, independent sessions, revocation and expiry', async t => {
   let now = 0;
@@ -34,8 +34,8 @@ test('credential checks, independent sessions, revocation and expiry', async t =
   assert.notEqual(first.token, second.token);
   await check('/logout', 204, undefined, first.token);
   await check('/me', 401, undefined, first.token);
-  assert.equal(second.expiresIn, 60);
-  now = 59_999;
+  assert.equal(second.expiresIn, ttl);
+  now = ttl * 1000 - 1;
   assert.deepEqual(await check('/me', 200, undefined, second.token), { username: 'reader' });
   now++;
   await check('/me', 401, undefined, second.token);

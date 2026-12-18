@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Authentication lab · CodexDemo</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+<header><b><i>&lt;/&gt;</i> CodexDemo</b><span id="status">Signed out</span></header>
+<main>
+<h1>Authentication lab</h1>
+<p>Browser simulation only. Use made-up credentials. Reloading clears all accounts.</p>
+<div class="panels">
+<section>
+<form id="auth" method="post">
+<div class="tabs">
+<button type="button" id="register" aria-pressed="true">Register</button>
+<button type="button" id="login" aria-pressed="false">Sign in</button>
+</div>
+<label for="user">Username</label>
+<input id="user" autocomplete="username" required pattern="[A-Za-z0-9_]{3,32}" maxlength="32" aria-describedby="rules">
+<small id="rules">3–32 letters, digits or underscores</small>
+<label for="password">Password</label>
+<input id="password" type="password" required minlength="15" maxlength="128" autocomplete="new-password" aria-describedby="hint">
+<small id="hint">Use a disposable password of 15–128 characters.</small>
+<button class="primary" id="submit">Create account</button>
+<button type="button" id="demo">Try a generated account</button>
+</form>
+<div id="profile" hidden>
+<small>Signed in as</small>
+<h2 id="name"></h2>
+<div class="timer">Session expires in <strong id="time"></strong></div>
+<button class="primary" id="check">Check profile</button>
+<button id="logout">Sign out</button>
+</div>
+<div id="message" role="status"></div>
+</section>
+<section class="console">
+<div class="bar"><h2>Simulated API activity</h2><button id="clear" disabled>Clear</button></div>
+<div class="columns"><span>Request</span><span>Status</span><span>Time</span></div>
+<ol id="history" aria-label="Latest requests" aria-live="polite"></ol>
+<div id="empty">
+<svg viewBox="0 0 240 72" aria-hidden="true"><path d="M0 38H82L94 27L105 48L120 6L134 65L147 32L154 38H240" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+<b>Waiting for requests</b>
+<p>Register or sign in to see the first call.</p>
+</div>
+<footer>All requests are simulated in this tab.</footer>
+</section>
+</div>
+</main>
+</html>

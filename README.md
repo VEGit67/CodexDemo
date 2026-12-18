@@ -55,7 +55,7 @@ Each login generates a fresh 32-byte random token encoded as base64url. Anyone h
 Authorization: Bearer <token>
 ```
 
-The server hashes the token with SHA-256 and uses that digest as the key in `sessions`. The value holds the username and an absolute expiry time. Every protected request checks the deadline, even if timer cleanup is delayed. Missing, invalid, expired and revoked tokens return 401. Sessions expire one minute after login. Activity does not extend the deadline. Sign in again to obtain a new token. Other sessions survive a single logout.
+The server hashes the token with SHA-256 and uses that digest as the key in `sessions`. The value holds the username and an absolute expiry time. Every protected request checks the deadline, even if timer cleanup is delayed. Missing, invalid, expired and revoked tokens return 401. Sessions expire after the configured `ttl` in seconds (currently 30). Activity does not extend the deadline. Sign in again to obtain a new token. Other sessions survive a single logout.
 
 ## Verify behavior
 
@@ -72,3 +72,9 @@ Render runs the tests during build, supplies `PORT` and checks `/healthz`. The b
 ### Demo limits
 
 The website is public once deployed. Use disposable credentials only. Free instances may sleep and take time to wake. Each process restart or redeploy loses all accounts and sessions. The demo allows one scrypt operation at a time and 30 valid-format authentication attempts per minute across all visitors. Busy requests return 429. The process holds at most 2,000 accounts and 1,000 active sessions. At capacity new registrations or logins respectively return 503. Accounts remain until restart. For real users, add durable storage, per-client abuse controls and account recovery.
+
+## GitHub Pages
+
+Choose **Settings → Pages → Deploy from a branch → main → /docs**. Only the generated static demo in [docs](docs/) is served. It simulates the API in one tab, with no network calls for authentication. Use fictional credentials. Reload to reset everything.
+
+After changing the web client, [simulation](simulate.js) or session duration, run `node build-pages.mjs` at the repository root and commit the updated docs directory. Run the Node server separately for real HTTP requests.
