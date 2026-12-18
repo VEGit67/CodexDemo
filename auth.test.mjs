@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { makeServer } from './server.mjs';
+
+test('credential checks, independent sessions, revocation and expiry', async t => {
+  let now = 0;
+  const server = makeServer(() => now);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const account = { username: 'reader', password: randomUUID() };
+
+  async function check(path, expected, body, token) {
+    const response = await fetch(base + path, {
+      method: path === '/me' ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json',
+        ...(token && { Authorization: 'Bearer ' + token }) },
+      body: JSON.stringify(body)
+    });
+    assert.equal(response.status, expected, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    if (expected !== 204) return response.json();
+  }
+
+  await check('/register', 400, { ...account, password: 'short' });
+  await check('/login', 401, account);
+  assert.deepEqual(await check('/register', 201, account), { username: 'reader' });
+  await check('/register', 409, account);
+  await check('/login', 401, { ...account, password: randomUUID() });
+  await check('/me', 401);
+  const first = await check('/login', 200, account);
+  const second = await check('/login', 200, account);
+  assert.notEqual(first.token, second.token);
+  await check('/logout', 204, undefined, first.token);
+  await check('/me', 401, undefined, first.token);
+  now = 1799999;
+  assert.deepEqual(await check('/me', 200, undefined, second.token), { username: 'reader' });
+  now++;
+  await check('/me', 401, undefined, second.token);
+});
