@@ -2,6 +2,16 @@ import { createServer } from 'node:http';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
+import { readFileSync } from 'node:fs';
+
+const assets = new Map([
+  ['/', 'index.html', 'text/html'],
+  ['/style.css', 'style.css', 'text/css'],
+  ['/app.js', 'app.js', 'text/javascript']
+].map(([path, file, type]) => [
+  path, { type, content: readFileSync(new URL('./web/' + file, import.meta.url)) }
+]));
+
 const derive = promisify(scrypt);
 const digest = token => createHash('sha256').update(token).digest('hex');
 const ttl = 1800;
@@ -72,6 +82,16 @@ export function makeServer(now = Date.now) {
   }
 
   return createServer((req, res) => {
+    const asset = req.method === 'GET' && assets.get(req.url.split('?')[0]);
+    if (asset) {
+      res.writeHead(200, {
+        'Content-Type': asset.type + '; charset=utf-8',
+        'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(asset.content);
+    }
     function send(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(data));

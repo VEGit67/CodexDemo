@@ -1,6 +1,6 @@
 # CodexDemo
 
-A local authentication API and command-line client. Follow one session from registration to logout using only Node.js 24.2+ built-ins.
+A local authentication API with browser and command-line clients. Follow one session from registration to logout using only Node.js 24.2+ built-ins.
 
 ## Run it
 
@@ -9,6 +9,17 @@ From the repository directory, start the API in one terminal.
 ```sh
 node server.mjs
 ```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in your browser on the same computer. No package installation or build is needed.
+
+1. Select **Try a generated account** to register, sign in and load a profile automatically. Alternatively, register with a disposable password if you want to sign back in later.
+2. Watch **API activity** for the latest 50 calls, newest first. The log shows the method, route, response status and elapsed time. **Clear** only clears the display.
+3. Use **Check profile** to make another authenticated request. The countdown estimates time remaining from the login response. The server enforces expiry.
+4. Choose **Sign out** to revoke this token. Use **Sign in** with an account you registered manually to start another session.
+
+The [browser client](web/app.js) holds the bearer token in page memory. Reloading clears the client state and request history. A reload does not revoke the server session, so sign out first to end it immediately. Restarting the server clears all users and sessions.
+
+## Optional command-line demo
 
 In a second terminal in the same directory, run the client.
 

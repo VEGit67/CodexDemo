@@ -39,3 +39,18 @@ test('credential checks, independent sessions, revocation and expiry', async t =
   now++;
   await check('/me', 401, undefined, second.token);
 });
+
+test('serves the browser client and restricts file access to public assets', async t => {
+  const server = makeServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (const [path, type] of [['/', 'text/html'], ['/app.js', 'text/javascript'], ['/style.css', 'text/css']]) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type').split(';')[0], type);
+    assert.ok(response.headers.has('content-security-policy'));
+    assert.ok((await response.text()).length);
+  }
+  assert.equal((await fetch(base + '/server.mjs')).status, 404);
+});
